@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8"><title>Pocket Proof browser QA</title><div id="out">Running</div>
+<script>
+const out = document.querySelector('#out');
+async function run(width) {
+  const frame = document.createElement('iframe');
+  frame.width = width; frame.height = 950;
+  const loaded = new Promise(ok => frame.onload=ok);
+  frame.src = '../dist/index.html'; document.body.append(frame); await loaded;
+  const w=frame.contentWindow,d=w.document;
+  const $$=s=>[...d.querySelectorAll(s)], $=s=>d.querySelector(s);
+  const states=()=>$$('.result strong').map(e=>e.textContent).join(',');
+  const fire=(e,type)=>e.dispatchEvent(new w.Event(type,{bubbles:true}));
+  const expect=(cond,msg)=>{if(!cond)throw new Error(width+': '+msg)};
+  expect(states()==='Wraps,Truncates','initial A/B states: '+states());
+  expect(!$$('.screen').some(e=>e.offsetWidth!==320||e.offsetHeight!==170),'native dimensions');
+  expect(d.documentElement.scrollWidth<=width,'page must not horizontally overflow');
+  $$('[data-zoom="2"]')[0].click();
+  expect($$('.glass').every(e=>e.offsetWidth===640),'2× viewport');
+  expect(states()==='Wraps,Truncates','zoom must not alter measurements');
+  expect(d.documentElement.scrollWidth<=width,'zoom must stay in preview area');
+  $('#cases-nav button:nth-child(2)').click();
+  expect(states()==='Fits,Fits','short fixture fits');
+  $('#presets button:nth-of-type(2)').click();
+  expect($$('.reserved').every(e=>e.textContent==='ApproveReject'),'install actions present');
+  const box=$('#cases');
+  box.value='Short\n\nA long message with wrap points and a wide label that needs attention. '.repeat(12);fire(box,'input');
+  $('#cases-nav button:nth-child(2)').click();
+  expect(states().endsWith('Truncates'),'custom test case truncates');
+  box.value='Short\n\n'+('A very long message that needs multiple lines. '.repeat(40));fire(box,'input');
+  expect(states()==='Clips,Truncates','vertical overflow: '+states());
+  expect($$('.reserved').every(e=>e.getBoundingClientRect().bottom<=e.closest('.glass').getBoundingClientRect().bottom+1),'install actions stay inside display');
+  const b=$$('.controls select')[1];b.value='scroll';fire(b,'input');
+  expect(states()==='Clips,Scrolls','independent overflow setting: '+states());
+  const a=$$('.controls input[type="number"]')[0];a.value='999';fire(a,'change');
+  expect(a.value==='48','type size clamps');
+  box.value='<img src=x onerror=alert(1)>';fire(box,'input');
+  expect(!$('.sample img')&&$('.sample').textContent.startsWith('<img'),'pasted text not interpreted as markup');
+  box.value='';fire(box,'input');expect(states()==='Empty,Empty','empty state');
+  frame.remove();
+}
+(async()=>{
+  try{await run(375);await run(1130);out.textContent='PASS: desktop and mobile layout, zoom, examples, controls, text-only inputs';}
+  catch(e){out.textContent='FAIL: '+e.message;}
+  await fetch('/result',{method:'POST',body:out.textContent});
+})();
+</script>
