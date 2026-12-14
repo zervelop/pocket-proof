@@ -34,6 +34,14 @@ async function run(width) {
   expect(states()==='Clips,Scrolls','independent overflow setting: '+states());
   const a=$$('.controls input[type="number"]')[0];a.value='999';fire(a,'change');
   expect(a.value==='48','type size clamps');
+  // One deliberate line break should not hide a soft wrap within either line.
+  a.value='22';fire(a,'input');
+  b.value='wrap';fire(b,'input');
+  box.value='Short first line\nShort second line';fire(box,'input');
+  expect(states()==='Multiple lines,Multiple lines','manual line break is not a soft wrap');
+  box.value='A longer first line that will wrap\nShort second line';fire(box,'input');
+  expect(states()==='Wraps,Wraps','manual break plus soft wrap: '+states());
+  expect($('#compare').textContent==='A wraps at example 1 · B wraps at example 1','summary reports soft wrap with a manual break');
   box.value='<img src=x onerror=alert(1)>';fire(box,'input');
   expect(!$('.sample img')&&$('.sample').textContent.startsWith('<img'),'pasted text not interpreted as markup');
   box.value='';fire(box,'input');expect(states()==='Empty,Empty','empty state');

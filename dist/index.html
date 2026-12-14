@@ -140,7 +140,10 @@ function measure(view,text){
   const range=document.createRange();
   range.selectNodeContents(sample);
   const lines=new Set([...range.getClientRects()].filter(rect=>rect.height&&rect.width).map(rect=>Math.round(rect.top))).size;
-  if(mode.value!=="ellipsis"&&lines>1)return [text.includes("\n")?"Multiple lines":"Wraps",lines+" lines fit without cutting off.",false];
+  if(mode.value!=="ellipsis"&&lines>1){
+    const manualLines=text.split("\n").filter(line=>line.length>0).length;
+    return [lines>manualLines?"Wraps":"Multiple lines",lines+" lines fit without cutting off.",false];
+  }
   return ["Fits","Text is fully visible.",false];
 }
 function setZoom(){
