@@ -60,7 +60,7 @@ footer{margin-top:1.25rem}
 <div class="panels" id="panels"></div>
 <div class="edit">
   <div class="edit-head"><label for="cases"><strong>Test text</strong></label><span id="count" class="hint"></span></div>
-  <textarea id="cases" maxlength="12000" aria-describedby="split-help" spellcheck="false"></textarea>
+  <textarea id="cases" dir="auto" maxlength="12000" aria-describedby="split-help" spellcheck="false"></textarea>
   <p id="split-help" class="hint">Separate examples with a blank line. Single line breaks stay in the preview.</p>
   <div class="examples" id="cases-nav" role="group" aria-label="Text examples"></div>
   <p id="compare" role="status" class="hint"></p>
@@ -91,6 +91,7 @@ const presets=[
   {name:"Wi-Fi name",text:"Workshop Guest Network Extended\n\nLab\n\n2.4GHz · Warehouse-Visitors-North-Entrance",rail:"Wi-Fi|84%  16:42",at:"top",size:24,modes:["wrap","ellipsis"]},
   {name:"Install prompt",text:"Install zervelop tools v0.8.26?\n\nInstall cardputer-companion-experimental v12.10.144?\n\nInstall meshcomp v0.1.3?",rail:"Approve|Reject",at:"bottom",size:22,modes:["wrap","ellipsis"]},
   {name:"Chat reply",text:"The update is ready to try. Open Wi-Fi install, choose Find offer on Tailnet, then check the version before approving. If both devices are online, you don’t need to enter an address. If the offer doesn’t appear, make sure the sender and the Cardputer are on the same Tailnet.\n\nDone. The sender is ready.",rail:"dotmsgs|16:42",at:"top",size:22,modes:["wrap","scroll"]},
+  {name:"Mixed Arabic",text:"التحديث جاهز (v0.8.26).\nاضغط Enter للمتابعة.\n\nهل تريد تثبيت تحديث zervelop tools v0.8.26 على جهازك الآن؟",rail:"Approve|Reject",at:"bottom",size:22,modes:["wrap","ellipsis"]},
   {name:"Commit title",text:"Keep pixel renderer active when switching virtual terminals\n\nFix retry after a failed password check\n\nAdd backup verification",rail:"a19f03  ·  shell|main",at:"bottom",size:22,modes:["wrap","ellipsis"]}
 ];
 const $=id=>document.getElementById(id);
@@ -139,7 +140,14 @@ function measure(view,text){
   if(tall)return mode.value==="scroll"?["Scrolls","More text below the first screen.",true]:["Clips","Text extends below its available area.",true];
   const range=document.createRange();
   range.selectNodeContents(sample);
-  const lines=new Set([...range.getClientRects()].filter(rect=>rect.height&&rect.width).map(rect=>Math.round(rect.top))).size;
+  // A visual line can contain several bidi runs, with different font metrics.
+  const scale=view.screen.getBoundingClientRect().height/view.screen.offsetHeight;
+  const tolerance=parseFloat(getComputedStyle(sample).lineHeight)*scale/2;
+  const centers=[...range.getClientRects()].filter(r=>r.height&&r.width).map(r=>(r.top+r.bottom)/2).sort((a,b)=>a-b);
+  let lines=0, first=-Infinity;
+  for(const center of centers){
+    if(center-first>=tolerance){lines++;first=center;}
+  }
   if(mode.value!=="ellipsis"&&lines>1){
     const manualLines=text.split("\n").filter(line=>line.length>0).length;
     return [lines>manualLines?"Wraps":"Multiple lines",lines+" lines fit without cutting off.",false];
